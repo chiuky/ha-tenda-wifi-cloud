@@ -1,5 +1,23 @@
 # Note di rilascio
 
+## 0.4.0 — 2026-12-07
+
+### Riavvio automatico
+
+- Aggiunto il blueprint **Tenda Cloud - riavvio modem ogni 4 ore**.
+- Il conteggio parte dal sensore **Ultimo riavvio** del modem selezionato e include una protezione per non inviare richieste duplicate durante il recupero.
+
+### Dashboard e diagnostica
+
+- Aggiornata la dashboard con layout a larghezza uniforme per comandi e timestamp.
+- Aggiunti client Wi-Fi, informazioni Internet, stato cloud e recupero automatico dopo il riavvio.
+- L’entità **Data inizio statistiche** non mostra più una data calcolata: il modem non fornisce questo campo nel protocollo LTE.
+
+### Distribuzione HACS
+
+- Aggiunto `hacs.json` per identificare il repository come integrazione HACS.
+- Aggiunta la validazione automatica del repository tramite GitHub Actions.
+
 ## 0.3.0 — 2026-12-07
 
 ### Riavvio e recupero

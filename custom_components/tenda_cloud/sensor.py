@@ -1,5 +1,8 @@
 """Internet diagnostics and the last reboot request for supported modems."""
 
+from datetime import datetime
+import re
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -23,7 +26,12 @@ from .internet import CONNECTION_STATES, SIGNAL_STATES, SIM_STATES
 _RESTART = "restart_result"
 _SIGNAL = "signal_strength"
 _UPTIME = "uptime"
-_SIGNAL_THRESHOLDS_DBM = (-100, -85, -70)
+_LAST_BOOT = "last_boot"
+_LAST_DIAGNOSTICS = "last_diagnostics"
+_STATISTICS_START = "statistics_start"
+_ACCESS_BAND = "access_band"
+_WIFI_CLIENTS = "wifi_clients"
+_SIGNAL_BARS = {"no_signal": 0, "fair": 1, "good": 2, "excellent": 3}
 _SENSORS = (
     SensorEntityDescription(key="sim_status", device_class=SensorDeviceClass.ENUM, options=list(SIM_STATES.values())),
     SensorEntityDescription(
@@ -32,7 +40,7 @@ _SENSORS = (
     ),
     SensorEntityDescription(key="carrier"),
     SensorEntityDescription(key="mobile_network"),
-    SensorEntityDescription(key="access_band"),
+    SensorEntityDescription(key=_ACCESS_BAND),
     SensorEntityDescription(
         key="signal_quality", device_class=SensorDeviceClass.ENUM, options=list(SIGNAL_STATES.values())
     ),
@@ -52,9 +60,15 @@ _SENSORS = (
         )
         for key in ("upload_speed", "download_speed")
     ),
-    SensorEntityDescription(key="sim_number", entity_registry_enabled_default=False),
+    SensorEntityDescription(key="sim_number"),
     SensorEntityDescription(key="imei", entity_registry_enabled_default=False),
     SensorEntityDescription(key=_UPTIME, icon="mdi:timer-outline"),
+    SensorEntityDescription(key=_LAST_BOOT, device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:restart"),
+    SensorEntityDescription(key=_LAST_DIAGNOSTICS, device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:update"),
+    SensorEntityDescription(
+        key=_STATISTICS_START, icon="mdi:calendar-month"
+    ),
+    SensorEntityDescription(key=_WIFI_CLIENTS, icon="mdi:devices"),
     SensorEntityDescription(
         key=_RESTART, device_class=SensorDeviceClass.ENUM,
         options=["acknowledged", "verified", "unconfirmed", "failed"],
@@ -111,46 +125,76 @@ class TendaDiagnosticSensor(CoordinatorEntity[TendaCoordinator], SensorEntity):
     def available(self) -> bool:
         if self.entity_description.key == _RESTART:
             return self._serial in self.coordinator.data
+        if self.entity_description.key == _STATISTICS_START:
+            # Do not restore an old value: the modem does not report this field.
+            return False
+        if self.entity_description.key in {_LAST_BOOT, _LAST_DIAGNOSTICS}:
+            return self.native_value is not None
         return super().available and self.native_value is not None
 
     @property
-    def _reported_value(self) -> str | int | None:
+    def _internet(self):
         device = self.coordinator.data.get(self._serial)
-        return device.internet.get(self.entity_description.key) if device and device.internet else None
+        return (device.internet or {}) if device else {}
+
+    @property
+    def _reported_value(self):
+        return self._internet.get(self.entity_description.key)
 
     @property
     def _signal_bars(self) -> int | None:
-        dbm = self._reported_value
-        if isinstance(dbm, int):
-            return 1 + sum(dbm >= threshold for threshold in _SIGNAL_THRESHOLDS_DBM)
-        return None
+        return _SIGNAL_BARS.get(self._internet.get("signal_quality"))
 
     @property
     def icon(self) -> str | None:
         if self.entity_description.key == _SIGNAL:
             bars = self._signal_bars
-            return f"mdi:signal-strength-{bars}" if bars is not None else "mdi:signal-off"
+            return f"mdi:signal-cellular-{bars}" if bars else "mdi:signal-off"
         return self.entity_description.icon
 
     @property
-    def native_value(self) -> str | int | None:
+    def native_value(self) -> str | int | datetime | None:
         key = self.entity_description.key
         if key == _RESTART:
             result = self.coordinator.restart_results.get(self._serial)
             return result[0] if result else None
+        if key == _LAST_BOOT:
+            return self.coordinator.last_boot.get(self._serial)
+        if key == _LAST_DIAGNOSTICS:
+            return self.coordinator.last_diagnostics.get(self._serial)
+        if key == _STATISTICS_START:
+            # The LTE status reply has no statistics-reset/start field.
+            return None
+        if key == _ACCESS_BAND:
+            internet = self._internet
+            network = str(internet.get("mobile_network", "")).split(maxsplit=1)
+            if network == ["unregistered"]:
+                return None
+            if network and network[0] in {"2G", "3G", "4G", "5G"}:
+                return network[0]
+            band = internet.get(_ACCESS_BAND)
+            if isinstance(band, str) and (match := re.match(r"(NR|LTE|WCDMA|UMTS|GSM)\b", band, re.I)):
+                return {"NR": "5G", "LTE": "4G", "WCDMA": "3G", "UMTS": "3G", "GSM": "2G"}[match[1].upper()]
+            return None
         if key == _SIGNAL:
             bars = self._signal_bars
-            return f"{bars}/4" if bars is not None else None
+            return f"{bars}/3" if bars is not None else None
         value = self._reported_value
+        if key == _WIFI_CLIENTS and isinstance(value, tuple):
+            return len(value)
         if key == _UPTIME and isinstance(value, int):
             hours, remainder = divmod(value, 3600)
             minutes, seconds = divmod(remainder, 60)
             return f"{hours} h {minutes:02d} min {seconds:02d} s"
-        return value
+        return value if isinstance(value, (str, int)) else None
 
     @property
-    def extra_state_attributes(self) -> dict[str, str | int] | None:
+    def extra_state_attributes(self) -> dict[str, object] | None:
         key = self.entity_description.key
+        if key == _WIFI_CLIENTS and isinstance(clients := self._reported_value, tuple):
+            return {"devices": list(clients)}
+        if key == _ACCESS_BAND and isinstance(band := self._reported_value, str):
+            return {"raw_band": band}
         if key == _RESTART:
             result = self.coordinator.restart_results.get(self._serial)
             if result:

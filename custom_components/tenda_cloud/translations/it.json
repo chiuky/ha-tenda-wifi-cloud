@@ -52,6 +52,14 @@
       }
     },
     "sensor": {
+      "wifi_clients": {
+        "name": "Dispositivi Wi-Fi collegati",
+        "state_attributes": {
+          "devices": {
+            "name": "Dispositivi"
+          }
+        }
+      },
       "sim_status": {
         "name": "Stato scheda SIM",
         "state": {
@@ -112,6 +120,15 @@
       },
       "uptime": {
         "name": "Tempo di attività del modem"
+      },
+      "last_boot": {
+        "name": "Ultimo riavvio"
+      },
+      "last_diagnostics": {
+        "name": "Ultimo aggiornamento diagnostica"
+      },
+      "statistics_start": {
+        "name": "Data inizio statistiche"
       },
       "restart_result": {
         "name": "Esito richiesta di riavvio",

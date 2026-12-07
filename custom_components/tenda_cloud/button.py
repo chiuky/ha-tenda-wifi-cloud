@@ -66,17 +66,25 @@ class TendaRestartButton(TendaModemButton):
     _attr_entity_category = EntityCategory.CONFIG
     _attr_translation_key = "restart"
 
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        return self.coordinator.reboot_status(self._serial)
+
     async def async_press(self) -> None:
         """Request a reboot through the coordinator."""
         await self.coordinator.async_restart_device(self._serial)
 
 
 class TendaDiagnosticsButton(TendaModemButton):
-    """Refresh modem diagnostics without bypassing the polling limits."""
+    """Request a manual diagnostics refresh."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:refresh"
     _attr_translation_key = "refresh_diagnostics"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        return self.coordinator.diagnostics_status(self._serial)
 
     async def async_press(self) -> None:
         await self.coordinator.async_request_diagnostics(self._serial)

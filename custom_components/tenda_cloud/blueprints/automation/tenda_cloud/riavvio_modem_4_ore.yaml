@@ -1,0 +1,45 @@
+blueprint:
+  name: Tenda Cloud - riavvio modem ogni 4 ore
+  description: Riavvia automaticamente un modem Tenda Cloud ogni quattro ore.
+  domain: automation
+  input:
+    restart_button:
+      name: Pulsante riavvio modem
+      description: Seleziona il pulsante Riavvia dell'integrazione Tenda Cloud.
+      selector:
+        entity:
+          domain: button
+          device_class: restart
+          integration: tenda_cloud
+    last_boot_sensor:
+      name: Sensore ultimo riavvio
+      description: Seleziona il sensore Ultimo riavvio dello stesso modem.
+      selector:
+        entity:
+          domain: sensor
+          device_class: timestamp
+          integration: tenda_cloud
+
+trigger_variables:
+  last_boot_entity: !input last_boot_sensor
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% set last_boot = as_timestamp(states(last_boot_entity), 0) %}
+      {% set last_run = as_timestamp(this.attributes.last_triggered, 0) %}
+      {{ last_boot > 0 and
+         (as_timestamp(now()) - last_boot >= 14400) and
+         (last_run == 0 or as_timestamp(now()) - last_run >= 14400) }}
+
+actions:
+  - action: button.press
+    target:
+      entity_id: !input restart_button
+
+mode: single
+max_exceeded: silent

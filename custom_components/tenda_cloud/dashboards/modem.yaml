@@ -1,0 +1,208 @@
+title: Tenda Cloud
+views:
+  - title: Modem
+    path: modem
+    icon: mdi:router-wireless
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Connessione mobile
+            icon: mdi:signal-cellular-3
+          - type: horizontal-stack
+            grid_options:
+              columns: full
+              rows: auto
+            cards:
+              - type: picture-elements
+                image: /local/tenda-cloud/modem-4g03v4-trasparente.png
+                elements:
+                  - type: custom:tenda-status-pill
+                    entity: sensor.cucina_tenda_wifi_stato_connessione_mobile
+                    kind: connection
+                    icon_only: true
+                    style:
+                      top: 56%
+                      left: 42%
+                  - type: custom:tenda-status-pill
+                    entity: binary_sensor.cucina_tenda_wifi_connettivita_cloud
+                    kind: cloud
+                    style:
+                      top: 20%
+                      left: 50%
+                  - type: state-icon
+                    entity: sensor.cucina_tenda_wifi_potenza_del_segnale
+                    title: Segnale mobile
+                    state_color: false
+                    style:
+                      top: 39%
+                      left: 50%
+                      --mdc-icon-size: 44px
+                      color: var(--primary-text-color)
+                  - type: state-label
+                    entity: sensor.cucina_tenda_wifi_operatore
+                    style:
+                      top: 48%
+                      left: 50%
+                      font-size: 15px
+                      font-weight: 600
+                  - type: state-label
+                    entity: sensor.cucina_tenda_wifi_banda_di_accesso
+                    style:
+                      top: 56%
+                      left: 50%
+                      font-size: 18px
+                      font-weight: 600
+                  - type: custom:tenda-info-label
+                    entity: sensor.cucina_tenda_wifi_tempo_di_attivita_del_modem
+                    icon: mdi:timer-outline
+                    compact: true
+                    style:
+                      top: 91%
+                      left: 78%
+          - type: horizontal-stack
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: custom:tenda-info-label
+                    entity: sensor.cucina_tenda_wifi_indirizzo_ip_wan
+                    label: IP WAN
+                    icon: mdi:ip-network
+                  - type: custom:tenda-info-label
+                    entity: sensor.cucina_tenda_wifi_numero_sim
+                    label: Telefono
+                    icon: mdi:phone
+              - type: vertical-stack
+                cards:
+                  - type: custom:tenda-info-label
+                    entity: sensor.cucina_tenda_wifi_traffico_dati_mobile
+                    label: Traffico
+                    icon: mdi:chart-donut
+                  - type: custom:tenda-info-label
+                    entity: sensor.cucina_tenda_wifi_data_inizio_statistiche_mensili
+                    label: Inizio statistiche
+                    icon: mdi:calendar-month
+          - type: horizontal-stack
+            cards:
+              - type: custom:tenda-speed-tile
+                entity: sensor.cucina_tenda_wifi_velocita_di_caricamento
+                name: Upload
+                icon: mdi:upload
+                color: teal
+              - type: custom:tenda-speed-tile
+                entity: sensor.cucina_tenda_wifi_velocita_di_download
+                name: Download
+                icon: mdi:download
+                color: light-blue
+      - type: grid
+        cards:
+          - type: heading
+            heading: Stato e comandi
+            icon: mdi:router-wireless
+          - type: tile
+            entity: sensor.cucina_tenda_wifi_dispositivi_wi_fi_collegati
+            name: Client Wi-Fi
+            color: light-blue
+            grid_options:
+              columns: full
+            tap_action:
+              action: navigate
+              navigation_path: /tenda-cloud/wifi
+          - type: tile
+            entity: sensor.cucina_tenda_wifi_esito_richiesta_di_riavvio
+            name: Esito riavvio
+            icon: mdi:history
+            grid_options:
+              columns: full
+          - type: custom:tenda-diagnostics-card
+            entity: button.cucina_tenda_wifi_aggiorna_diagnostica
+            name: Aggiorna diagnostica
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: tile
+            entity: sensor.cucina_tenda_wifi_ultimo_aggiornamento_diagnostica
+            name: Ultimo aggiornamento diagnostica
+            icon: mdi:update
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:tenda-diagnostics-card
+            entity: button.cucina_tenda_wifi_riavvia
+            name: Riavvia modem
+            reboot: true
+            icon: mdi:restart
+            confirmation: Il riavvio interromperà temporaneamente la connessione. Vuoi procedere?
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: tile
+            entity: sensor.cucina_tenda_wifi_ultimo_riavvio
+            name: Ultimo riavvio
+            icon: mdi:restart
+            grid_options:
+              columns: 6
+              rows: 2
+  - title: Client Wi-Fi
+    path: wifi
+    icon: mdi:devices
+    type: sections
+    max_columns: 2
+    badges:
+      - type: entity
+        entity: sensor.cucina_tenda_wifi_dispositivi_wi_fi_collegati
+        name: Collegati
+        show_name: true
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - type: markdown
+            title: Dispositivi online
+            grid_options:
+              columns: full
+            entity_id: sensor.cucina_tenda_wifi_dispositivi_wi_fi_collegati
+            content: |-
+              {% set clients_entity = 'sensor.cucina_tenda_wifi_dispositivi_wi_fi_collegati' %}
+              {% set devices = state_attr(clients_entity, 'devices') %}
+              {% if not has_value(clients_entity) or devices is none %}
+              La lista dei client non è disponibile.
+              {% elif not devices %}
+              Nessun client Wi-Fi collegato.
+              {% else %}
+              {% for device in devices | sort(attribute='name', case_sensitive=false) %}
+              {% set label = device.name | default('Dispositivo Wi-Fi', true) %}
+              {% set ident = (label ~ ' ' ~ device.hostname | default('')) | lower %}
+              {% if ident | regex_search('iphone|android|galaxy|phone|pixel|redmi') %}
+                {% set icon = 'mdi:cellphone' %}
+              {% elif ident | regex_search('ipad|tablet') %}
+                {% set icon = 'mdi:tablet' %}
+              {% elif ident | regex_search('macbook|laptop|notebook') %}
+                {% set icon = 'mdi:laptop' %}
+              {% elif ident | regex_search('desktop|imac|mac[- ]?mini|workstation') %}
+                {% set icon = 'mdi:desktop-tower-monitor' %}
+              {% elif ident | regex_search('chromecast|fire[- ]?tv|apple[- ]?tv|(^|[^a-z0-9])tv([^a-z0-9]|$)|smart[- ]?tv') %}
+                {% set icon = 'mdi:television' %}
+              {% elif ident | regex_search('camera|reolink|tapo[- ]?cam|doorbell') %}
+                {% set icon = 'mdi:cctv' %}
+              {% else %}
+                {% set icon = 'mdi:devices' %}
+              {% endif %}
+              ### <ha-icon icon="{{ icon }}"></ha-icon> {{ label | e }}
+              **{{ device.access_type | default('Wi-Fi') | e }}**{% if device.ssid | default('') %} · {{ device.ssid | e }}{% endif %}{% if device.manufacturer | default('') %} · {{ device.manufacturer | e }}{% endif %}
+
+              {% if device.ip_address | default('') %}IP: **{{ device.ip_address | e }}**{% endif %}{% if device.mac_address | default('') %} · MAC: **{{ device.mac_address | e }}**{% endif %}
+
+              {% if device.upload_kb_s is defined %}↑ {{ device.upload_kb_s }} kB/s{% endif %}{% if device.download_kb_s is defined %} · ↓ {{ device.download_kb_s }} kB/s{% endif %}
+              {% if device.online_seconds is defined and device.online_seconds >= 0 %}
+              · online da {{ device.online_seconds // 3600 }} h {{ device.online_seconds % 3600 // 60 }} min
+              {% endif %}
+              {% if device.signal is defined %}· segnale {{ device.signal }}{% endif %}
+
+              {% if not loop.last %}
+              ---
+              {% endif %}
+              {% endfor %}
+              {% endif %}

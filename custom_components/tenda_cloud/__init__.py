@@ -30,7 +30,8 @@ from .legacy import ActiveAppSessionError, RebootUnconfirmedError, async_interne
 _LOGGER = logging.getLogger(__name__)
 _PLATFORMS = (Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR)
 _INTERNET_MIN_INTERVAL = timedelta(minutes=5).total_seconds()
-_REBOOT_CHECK_DELAY = 60
+_MANUAL_DIAGNOSTICS_INTERVAL = 30
+_REBOOT_CHECK_DELAY = 80
 _REBOOT_RETRY_INTERVAL = 30
 _REBOOT_RECOVERY_LIMIT = timedelta(minutes=5)
 _REBOOT_WINDOW = timedelta(minutes=3)
@@ -51,12 +52,15 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
         self._entry = entry
         self._restart_lock = asyncio.Lock()
         self._device_lock = asyncio.Lock()
-        self._next_internet_read: dict[str, float] = {}
-        self._next_manual_diagnostics = 0.0
+        self._last_internet_read: dict[str, float] = {}
+        self._manual_diagnostics: dict[str, Callable[[], None]] = {}
         self._reboot_checks: dict[str, float] = {}
+        self._reboot_wait_until: dict[str, float] = {}
         self._cancel_reboot_refresh: Callable[[], None] | None = None
         self._closing = False
         self.restart_results: dict[str, tuple[str, datetime]] = {}
+        self.last_diagnostics: dict[str, datetime] = {}
+        self.last_boot: dict[str, datetime] = {}
         self._client = TendaCloudClient(
             async_get_clientsession(hass),
             entry.data[CONF_TERMINAL],
@@ -84,8 +88,8 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
 
     async def _async_update_internet(self, devices: dict[str, CloudDevice], digest: str) -> None:
         """Reuse recent diagnostics without opening a new session each inventory poll."""
-        self._next_internet_read = {
-            serial: due for serial, due in self._next_internet_read.items() if serial in devices
+        self._last_internet_read = {
+            serial: last for serial, last in self._last_internet_read.items() if serial in devices
         }
         due_devices = []
         previous = self.data or {}
@@ -99,8 +103,15 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
             old = previous.get(serial)
             if old and old.restart_target == device.restart_target:
                 devices[serial] = replace(device, internet=old.internet)
-            regular_due = now >= self._next_internet_read.get(serial, 0)
-            if (regular_due or check_due is not None) and not self._restart_lock.locked():
+            interval = (
+                _MANUAL_DIAGNOSTICS_INTERVAL if serial in self._manual_diagnostics
+                else _INTERNET_MIN_INTERVAL
+            )
+            last_read = self._last_internet_read.get(serial)
+            if (
+                (last_read is None or now >= last_read + interval or check_due is not None)
+                and not self._restart_lock.locked()
+            ):
                 due_devices.append((serial, device))
         if due_devices:
             async with self._device_lock:
@@ -109,7 +120,8 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
                         break
                     if serial in self._reboot_checks:
                         self._reboot_checks[serial] = monotonic() + _REBOOT_RETRY_INTERVAL
-                    self._next_internet_read[serial] = monotonic() + _INTERNET_MIN_INTERVAL
+                    self._last_internet_read[serial] = monotonic()
+                    self.async_update_listeners()
                     try:
                         internet = await async_internet_info(
                             device.restart_target, *self._device_credentials(digest)
@@ -119,9 +131,17 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
                         devices[serial] = device
                     else:
                         devices[serial] = replace(device, internet=internet)
-                        self._record_reboot_observation(serial, internet.get("uptime"))
+                        observed_at = dt_util.utcnow()
+                        self.last_diagnostics[serial] = observed_at
+                        if isinstance(uptime := internet.get("uptime"), int):
+                            booted_at = observed_at - timedelta(seconds=uptime)
+                            self.last_boot[serial] = booted_at
+                            self._record_reboot_observation(serial, booted_at)
                         if "uptime" in internet and "connection_status" in internet:
                             self._reboot_checks.pop(serial, None)
+                            self._reboot_wait_until.pop(serial, None)
+            # A fresh timestamp matters even if all reported modem values stayed the same.
+            self.hass.loop.call_soon(self.async_update_listeners)
 
     def _schedule_reboot_refresh(self) -> None:
         if self._cancel_reboot_refresh is not None:
@@ -140,6 +160,7 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
         for serial in tuple(self._reboot_checks):
             if now - self.restart_results[serial][1] > _REBOOT_RECOVERY_LIMIT:
                 self._reboot_checks.pop(serial)
+                self._reboot_wait_until.pop(serial, None)
         if self._reboot_checks:
             await self.async_refresh()
         retry_at = monotonic() + _REBOOT_RETRY_INTERVAL
@@ -147,20 +168,24 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
             if due <= monotonic():
                 self._reboot_checks[serial] = retry_at
         self._schedule_reboot_refresh()
+        self.async_update_listeners()
 
     async def async_shutdown(self) -> None:
         self._closing = True
+        for cancel_refresh in self._manual_diagnostics.values():
+            cancel_refresh()
+        self._manual_diagnostics.clear()
         self._reboot_checks.clear()
+        self._reboot_wait_until.clear()
         self._schedule_reboot_refresh()
         await super().async_shutdown()
 
-    def _record_reboot_observation(self, serial: str, uptime: int | str | None) -> None:
+    def _record_reboot_observation(self, serial: str, booted_at: datetime) -> None:
         """Confirm a recent reboot only when a fresh modem uptime proves it."""
         result = self.restart_results.get(serial)
-        if result is None or result[0] not in {"acknowledged", "unconfirmed"} or not isinstance(uptime, int):
+        if result is None or result[0] not in {"acknowledged", "unconfirmed"}:
             return
         requested_at = result[1]
-        booted_at = dt_util.utcnow() - timedelta(seconds=uptime)
         if requested_at <= booted_at <= requested_at + _REBOOT_WINDOW:
             self.restart_results[serial] = "verified", requested_at
             self.async_update_listeners()
@@ -172,19 +197,53 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
         language = f"{self.hass.config.language}-{self._entry.data[CONF_COUNTRY_CODE]}"
         return self._client.uid, self._client.terminal, digest, language, timezone
 
+    @staticmethod
+    def _deadline_iso(due: float | None) -> str | None:
+        if due is not None:
+            return (dt_util.utcnow() + timedelta(seconds=due - monotonic())).isoformat()
+        return None
+
+    def reboot_status(self, serial: str) -> dict[str, object]:
+        return {
+            "ready_at": self._deadline_iso(self._reboot_wait_until.get(serial)),
+            "reboot_in_progress": self._restart_lock.locked() or serial in self._reboot_checks,
+        }
+
+    def diagnostics_status(self, serial: str) -> dict[str, object]:
+        """Expose the cooldown and pending work without polling the modem."""
+        return {
+            **self.reboot_status(serial),
+            "ready_at": self._deadline_iso(self._diagnostics_due(serial)),
+            "refresh_pending": serial in self._manual_diagnostics,
+        }
+
+    def _diagnostics_due(self, serial: str) -> float | None:
+        last_read = self._last_internet_read.get(serial)
+        return None if last_read is None else last_read + _MANUAL_DIAGNOSTICS_INTERVAL
+
     async def async_request_diagnostics(self, serial: str) -> None:
-        """Request one normal refresh when the modem's diagnostics are due."""
-        now = monotonic()
+        """Queue one manual reading per modem, separate from the automatic interval."""
         if (
-            self._device_lock.locked()
+            self._closing
             or self._restart_lock.locked()
             or serial in self._reboot_checks
-            or now < self._next_manual_diagnostics
-            or now < self._next_internet_read.get(serial, 0)
+            or serial in self._manual_diagnostics
         ):
             return
-        self._next_manual_diagnostics = now + _INTERNET_MIN_INTERVAL
-        await self.async_request_refresh()
+        due = self._diagnostics_due(serial)
+        delay = 0 if due is None else max(0, due - monotonic())
+
+        async def refresh(_now: datetime) -> None:
+            try:
+                if not self._closing and self._diagnostics_due(serial) == due:
+                    await self.async_refresh()
+            finally:
+                self._manual_diagnostics.pop(serial, None)
+                if not self._closing:
+                    self.async_update_listeners()
+
+        self._manual_diagnostics[serial] = async_call_later(self.hass, delay, refresh)
+        self.async_update_listeners()
 
     async def async_restart_device(self, serial: str) -> None:
         """Send a single command for a currently online, supported device."""
@@ -203,6 +262,7 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="restart_busy")
 
         async with self._restart_lock:
+            self.async_update_listeners()
             requested_at = dt_util.utcnow()
             result = "failed"
             self._reboot_checks.pop(serial, None)
@@ -228,9 +288,11 @@ class TendaCoordinator(DataUpdateCoordinator[dict[str, CloudDevice]]):
             finally:
                 self.restart_results[serial] = result, requested_at
                 if result in {"acknowledged", "unconfirmed"}:
-                    self._reboot_checks[serial] = monotonic() + _REBOOT_CHECK_DELAY
+                    due = monotonic() + _REBOOT_CHECK_DELAY
+                    self._reboot_checks[serial] = due
+                    self._reboot_wait_until[serial] = due
                 self._schedule_reboot_refresh()
-                self.async_update_listeners()
+                self.hass.loop.call_soon(self.async_update_listeners)
 
 
 type TendaConfigEntry = ConfigEntry[TendaCoordinator]

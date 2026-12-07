@@ -35,6 +35,9 @@ class CloudError(Exception):
 class AuthError(CloudError):
     """The account or session could not be authenticated."""
 
+type ClientInfo = dict[str, str | int | float]
+type InternetInfo = dict[str, str | int | tuple[ClientInfo, ...]]
+
 
 @dataclass(frozen=True)
 class CloudDevice:
@@ -44,7 +47,7 @@ class CloudDevice:
     model: str | None
     online: bool | None
     restart_target: RestartTarget | None = None
-    internet: dict[str, str | int] | None = None
+    internet: InternetInfo | None = None
 
 
 @dataclass(frozen=True)

@@ -52,6 +52,14 @@
       }
     },
     "sensor": {
+      "wifi_clients": {
+        "name": "Connected Wi-Fi devices",
+        "state_attributes": {
+          "devices": {
+            "name": "Devices"
+          }
+        }
+      },
       "sim_status": {
         "name": "SIM status",
         "state": {
@@ -112,6 +120,15 @@
       },
       "uptime": {
         "name": "Modem uptime"
+      },
+      "last_boot": {
+        "name": "Last reboot"
+      },
+      "last_diagnostics": {
+        "name": "Last diagnostics update"
+      },
+      "statistics_start": {
+        "name": "Statistics start date"
       },
       "restart_result": {
         "name": "Reboot request result",

@@ -29,6 +29,10 @@ _LTE_STATUS = (
     b"\x32\x0810.0.0.1\x38\x80\x08\x40\x64\x48\x00"
     b"\x52\x06LTE 28\x5a\x03123\x62\x03-59"
 )
+_WIFI_STATUS = (
+    b"\x08\x00\x12\x1a\x0a\x0a\x58\x0a\x62\x03Lab\x90\x01\x01"
+    b"\x0a\x05\x58\x00\x90\x01\x01\x0a\x05\x58\x0a\x90\x01\x00"
+)
 
 
 class LegacyRestartTest(unittest.IsolatedAsyncioTestCase):
@@ -84,6 +88,7 @@ class LegacyRestartTest(unittest.IsolatedAsyncioTestCase):
                     0x0607: b"\x32" + bytes([len(_LTE_STATUS)]) + _LTE_STATUS,
                     0x0608: b"\x3a\x02\x08\x00",
                     0x0101: b"\x1a\x03\x18\xac\x02",
+                    0x0A00: _WIFI_STATUS,
                 }
                 reply, body = 213, zlib.compress(replies[kind])
             else:
@@ -119,6 +124,10 @@ class LegacyRestartTest(unittest.IsolatedAsyncioTestCase):
                     "signal_quality": "excellent", "signal_strength": -59,
                     "wan_ip": "10.0.0.1", "data_used": 1024, "upload_speed": 800,
                     "download_speed": 0, "uptime": 300,
+                    "wifi_clients": ({
+                        "access_type": "2.4 GHz", "access_type_code": 10,
+                        "hostname": "Lab", "name": "Lab", "online": 1,
+                    },),
                 })
             else:
                 await action
@@ -139,7 +148,7 @@ class LegacyRestartTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.simulate(drop_confirmation=True), [14, 16, 265, 211, 213])
 
     async def test_internet_info_sends_only_read_requests(self):
-        self.assertEqual(await self.simulate(read_status=True), [14, 16, 265, 211, 0x607, 0x608, 0x101])
+        self.assertEqual(await self.simulate(read_status=True), [14, 16, 265, 211, 0x607, 0x608, 0x101, 0xA00])
 
     def test_only_supported_owned_devices_get_a_restart_target(self):
         modem = {

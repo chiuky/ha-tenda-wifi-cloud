@@ -10,7 +10,8 @@ import zlib
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-from .api import AuthError, CloudError, RestartTarget
+from .api import AuthError, CloudError, InternetInfo, RestartTarget
+from .clients import decode_wifi_clients
 from .internet import decode_lte_info, decode_sim_status, decode_system_error, decode_uptime
 
 _HEADER = Struct("!BBBBHHHH4s")
@@ -200,19 +201,20 @@ async def async_reboot(
 async def async_internet_info(
     target: RestartTarget, uid: str, terminal: str, password_digest: str,
     language: str, timezone: str,
-) -> dict[str, str | int]:
+) -> InternetInfo:
     """Read the modem's LTE and SIM status without changing its settings."""
     async with _device_session(target, uid, terminal, password_digest, language, timezone) as connection:
-        data: dict[str, str | int] = {}
+        data: InternetInfo = {}
         for key, command, decode in (
             (None, 0x0607, decode_lte_info),
             ("sim_status", 0x0608, decode_sim_status),
             ("uptime", 0x0101, decode_uptime),
+            ("wifi_clients", 0x0A00, decode_wifi_clients),
         ):
             try:
                 async with asyncio.timeout(5):
                     value = decode(await connection.exchange(213, 213, request_type=command))
-            except (TimeoutError, EOFError):
+            except (OSError, EOFError, zlib.error):
                 # A partially read frame can no longer be decoded on this stream.
                 if not data:
                     raise CloudError("Tenda did not return the modem's Internet info") from None
