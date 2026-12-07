@@ -1,0 +1,17 @@
+# Note di rilascio
+
+## 0.3.0 — 2026-12-07
+
+### Riavvio e recupero
+
+- Il pulsante **Riavvia** del Tenda 4G03V4 usa il comando di riavvio di sistema. L’esito distingue la ricezione del comando dal riavvio verificato tramite il tempo di attività.
+- Dopo il comando, Home Assistant attende **60 secondi** e aggiorna automaticamente i sensori, senza ricaricare l’integrazione. Se il modem non è pronto, ritenta solo la lettura a intervalli di almeno **30 secondi**, per un massimo di **5 minuti**. Il comando di riavvio non viene reinviato.
+- Corretta l’apertura della sessione con il server del modem. Le sessioni cloud scadute o non più valide vengono rinnovate, quando possibile; altrimenti Home Assistant richiede di ricollegare l’account.
+
+### Diagnostica del 4G03V4
+
+- Aggiunti stato SIM e connessione mobile, operatore, rete, banda, segnale, IP WAN, traffico, velocità e tempo di attività. Il segnale è mostrato con 1–4 tacche e il tempo di attività in ore, minuti e secondi; i valori originali restano negli attributi.
+- Aggiunto **Aggiorna diagnostica**. L’inventario si aggiorna ogni 2 minuti, le letture dettagliate normalmente ogni 6 minuti. Il pulsante rispetta l’intervallo minimo e non duplica le richieste durante il recupero.
+- **Numero SIM** e **IMEI** sono attivabili dalle impostazioni delle entità e disabilitati per impostazione predefinita. Abilitarli non aggiunge richieste.
+
+Il comando di riavvio è stato verificato su un 4G03V4 reale; il recupero automatico è stato verificato con test simulati e confermato dall’utente nell’istanza locale.

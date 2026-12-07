@@ -1,0 +1,152 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega Tenda Cloud",
+        "data": {
+          "email": "Email dell’account Tenda WiFi",
+          "password": "Password",
+          "country_code": "Codice paese dell’account (due lettere)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ricollega Tenda Cloud",
+        "description": "Inserisci la password di {email} per rinnovare la sessione cloud.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Abilita i comandi sul dispositivo",
+        "description": "Inserisci la password di {email} per abilitare il riavvio del 4G03V4.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile leggere l’account o l’elenco dei dispositivi da Tenda Cloud.",
+      "invalid_auth": "Tenda Cloud ha rifiutato l’account o le credenziali.",
+      "invalid_country": "Usa un codice paese di due lettere, per esempio IT.",
+      "invalid_email": "Inserisci l’indirizzo email dell’account Tenda WiFi."
+    },
+    "abort": {
+      "already_configured": "Questo account Tenda Cloud è già configurato.",
+      "reauth_successful": "La sessione Tenda Cloud è stata rinnovata.",
+      "unique_id_mismatch": "L’account è diverso da quello iniziale.",
+      "reconfigure_successful": "Configurazione Tenda Cloud aggiornata."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Connettività cloud"
+      }
+    },
+    "button": {
+      "refresh_diagnostics": {
+        "name": "Aggiorna diagnostica"
+      },
+      "restart": {
+        "name": "Riavvia"
+      }
+    },
+    "sensor": {
+      "sim_status": {
+        "name": "Stato scheda SIM",
+        "state": {
+          "ready": "Pronto",
+          "absent": "Nessuna scheda SIM",
+          "blocked": "Bloccata",
+          "pin_required": "PIN richiesto",
+          "puk_required": "PUK richiesto",
+          "pin_unlocked": "PIN sbloccato"
+        }
+      },
+      "connection_status": {
+        "name": "Stato connessione mobile",
+        "state": {
+          "disconnected": "Scollegato",
+          "connecting": "In collegamento",
+          "connected": "Collegato"
+        }
+      },
+      "carrier": {
+        "name": "Operatore"
+      },
+      "mobile_network": {
+        "name": "Rete mobile"
+      },
+      "access_band": {
+        "name": "Banda di accesso"
+      },
+      "signal_quality": {
+        "name": "Qualità del segnale",
+        "state": {
+          "excellent": "Eccellente",
+          "good": "Buono",
+          "fair": "Discreto",
+          "no_signal": "Assente"
+        }
+      },
+      "signal_strength": {
+        "name": "Potenza del segnale"
+      },
+      "wan_ip": {
+        "name": "Indirizzo IP WAN"
+      },
+      "data_used": {
+        "name": "Traffico dati mobile"
+      },
+      "upload_speed": {
+        "name": "Velocità di caricamento"
+      },
+      "download_speed": {
+        "name": "Velocità di download"
+      },
+      "sim_number": {
+        "name": "Numero SIM"
+      },
+      "imei": {
+        "name": "IMEI"
+      },
+      "uptime": {
+        "name": "Tempo di attività del modem"
+      },
+      "restart_result": {
+        "name": "Esito richiesta di riavvio",
+        "state": {
+          "verified": "Riavvio verificato dal tempo di attività",
+          "acknowledged": "Ricezione confermata dal modem",
+          "unconfirmed": "Conferma non ricevuta",
+          "failed": "Richiesta non riuscita"
+        },
+        "state_attributes": {
+          "requested_at": {
+            "name": "Orario della richiesta"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "restart_unavailable": {
+      "message": "Il modem o il suo canale di riavvio non è disponibile."
+    },
+    "restart_setup": {
+      "message": "Apri il menu di Tenda Cloud, scegli Riconfigura e inserisci la password Tenda WiFi."
+    },
+    "restart_busy": {
+      "message": "È già in corso una richiesta di riavvio."
+    },
+    "restart_other_app_online": {
+      "message": "Tenda segnala un’altra sessione attiva per questo account (18). Esci dall’account nell’app Tenda WiFi sugli altri dispositivi, poi riprova."
+    },
+    "restart_failed": {
+      "message": "Richiesta di riavvio senza esito confermato. {reason}"
+    },
+    "restart_unconfirmed": {
+      "message": "La richiesta di riavvio è stata inviata, ma Tenda non l’ha confermata. Controlla il tempo di attività del modem prima di riprovare."
+    }
+  }
+}

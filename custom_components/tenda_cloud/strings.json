@@ -1,0 +1,152 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Tenda Cloud",
+        "data": {
+          "email": "Tenda WiFi account email",
+          "password": "Password",
+          "country_code": "Account country code (two letters)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect Tenda Cloud",
+        "description": "Enter the password for {email} to renew the cloud session.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Enable device commands",
+        "description": "Enter the password for {email} to enable 4G03V4 restart.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not read the Tenda Cloud account or device inventory.",
+      "invalid_auth": "Tenda Cloud rejected the account or credentials.",
+      "invalid_country": "Use a two-letter country code such as IT.",
+      "invalid_email": "Enter the email address of the Tenda WiFi account."
+    },
+    "abort": {
+      "already_configured": "This Tenda Cloud account is already configured.",
+      "reauth_successful": "The Tenda Cloud session was renewed.",
+      "unique_id_mismatch": "The account differs from the original account.",
+      "reconfigure_successful": "The Tenda Cloud configuration was updated."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Cloud connectivity"
+      }
+    },
+    "button": {
+      "refresh_diagnostics": {
+        "name": "Refresh diagnostics"
+      },
+      "restart": {
+        "name": "Restart"
+      }
+    },
+    "sensor": {
+      "sim_status": {
+        "name": "SIM status",
+        "state": {
+          "ready": "Ready",
+          "absent": "No SIM card",
+          "blocked": "Blocked",
+          "pin_required": "PIN required",
+          "puk_required": "PUK required",
+          "pin_unlocked": "PIN unlocked"
+        }
+      },
+      "connection_status": {
+        "name": "Mobile connection",
+        "state": {
+          "disconnected": "Disconnected",
+          "connecting": "Connecting",
+          "connected": "Connected"
+        }
+      },
+      "carrier": {
+        "name": "Carrier"
+      },
+      "mobile_network": {
+        "name": "Mobile network"
+      },
+      "access_band": {
+        "name": "Access band"
+      },
+      "signal_quality": {
+        "name": "Signal quality",
+        "state": {
+          "excellent": "Excellent",
+          "good": "Good",
+          "fair": "Fair",
+          "no_signal": "No signal"
+        }
+      },
+      "signal_strength": {
+        "name": "Signal strength"
+      },
+      "wan_ip": {
+        "name": "WAN IP address"
+      },
+      "data_used": {
+        "name": "Mobile data used"
+      },
+      "upload_speed": {
+        "name": "Upload speed"
+      },
+      "download_speed": {
+        "name": "Download speed"
+      },
+      "sim_number": {
+        "name": "SIM number"
+      },
+      "imei": {
+        "name": "IMEI"
+      },
+      "uptime": {
+        "name": "Modem uptime"
+      },
+      "restart_result": {
+        "name": "Reboot request result",
+        "state": {
+          "verified": "Reboot verified by uptime",
+          "acknowledged": "Acknowledged by modem",
+          "unconfirmed": "No confirmation received",
+          "failed": "Request failed"
+        },
+        "state_attributes": {
+          "requested_at": {
+            "name": "Requested at"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "restart_unavailable": {
+      "message": "The modem or its restart connection is unavailable."
+    },
+    "restart_setup": {
+      "message": "Open the Tenda Cloud menu, choose Reconfigure, and enter the Tenda WiFi password."
+    },
+    "restart_busy": {
+      "message": "A restart request is already in progress."
+    },
+    "restart_other_app_online": {
+      "message": "Tenda reports another active session for this account (18). Sign out of Tenda WiFi on other devices, then try again."
+    },
+    "restart_failed": {
+      "message": "The restart could not be confirmed. {reason}"
+    },
+    "restart_unconfirmed": {
+      "message": "The reboot request was sent, but Tenda did not confirm it. Check the modem uptime before trying again."
+    }
+  }
+}
