@@ -1,10 +1,14 @@
 # Note di rilascio
 
+## 0.4.1 — 2026-12-07
+
+- Rinominata l’integrazione in **Tenda WiFi - Cloud** senza modificare il dominio tecnico `tenda_cloud`.
+
 ## 0.4.0 — 2026-12-07
 
 ### Riavvio automatico
 
-- Aggiunto il blueprint **Tenda Cloud - riavvio modem ogni 4 ore**.
+- Aggiunto il blueprint **Tenda WiFi - Cloud - riavvio modem ogni 4 ore**.
 - Il conteggio parte dal sensore **Ultimo riavvio** del modem selezionato e include una protezione per non inviare richieste duplicate durante il recupero.
 
 ### Dashboard e diagnostica

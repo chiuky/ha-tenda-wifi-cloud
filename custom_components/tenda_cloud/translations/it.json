@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Collega Tenda Cloud",
+        "title": "Collega Tenda WiFi - Cloud",
         "data": {
           "email": "Email dell’account Tenda WiFi",
           "password": "Password",
@@ -10,7 +10,7 @@
         }
       },
       "reauth_confirm": {
-        "title": "Ricollega Tenda Cloud",
+        "title": "Ricollega Tenda WiFi - Cloud",
         "description": "Inserisci la password di {email} per rinnovare la sessione cloud.",
         "data": {
           "password": "Password"
@@ -25,16 +25,16 @@
       }
     },
     "error": {
-      "cannot_connect": "Impossibile leggere l’account o l’elenco dei dispositivi da Tenda Cloud.",
-      "invalid_auth": "Tenda Cloud ha rifiutato l’account o le credenziali.",
+      "cannot_connect": "Impossibile leggere l’account o l’elenco dei dispositivi da Tenda WiFi.",
+      "invalid_auth": "Tenda WiFi ha rifiutato l’account o le credenziali.",
       "invalid_country": "Usa un codice paese di due lettere, per esempio IT.",
       "invalid_email": "Inserisci l’indirizzo email dell’account Tenda WiFi."
     },
     "abort": {
-      "already_configured": "Questo account Tenda Cloud è già configurato.",
-      "reauth_successful": "La sessione Tenda Cloud è stata rinnovata.",
+      "already_configured": "Questo account Tenda WiFi è già configurato.",
+      "reauth_successful": "La sessione Tenda WiFi è stata rinnovata.",
       "unique_id_mismatch": "L’account è diverso da quello iniziale.",
-      "reconfigure_successful": "Configurazione Tenda Cloud aggiornata."
+      "reconfigure_successful": "Configurazione Tenda WiFi aggiornata."
     }
   },
   "entity": {
@@ -151,7 +151,7 @@
       "message": "Il modem o il suo canale di riavvio non è disponibile."
     },
     "restart_setup": {
-      "message": "Apri il menu di Tenda Cloud, scegli Riconfigura e inserisci la password Tenda WiFi."
+      "message": "Apri il menu di Tenda WiFi - Cloud, scegli Riconfigura e inserisci la password Tenda WiFi."
     },
     "restart_busy": {
       "message": "È già in corso una richiesta di riavvio."

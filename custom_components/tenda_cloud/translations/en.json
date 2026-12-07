@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect Tenda Cloud",
+        "title": "Connect Tenda WiFi - Cloud",
         "data": {
           "email": "Tenda WiFi account email",
           "password": "Password",
@@ -10,7 +10,7 @@
         }
       },
       "reauth_confirm": {
-        "title": "Reconnect Tenda Cloud",
+        "title": "Reconnect Tenda WiFi - Cloud",
         "description": "Enter the password for {email} to renew the cloud session.",
         "data": {
           "password": "Password"
@@ -25,16 +25,16 @@
       }
     },
     "error": {
-      "cannot_connect": "Could not read the Tenda Cloud account or device inventory.",
-      "invalid_auth": "Tenda Cloud rejected the account or credentials.",
+      "cannot_connect": "Could not read the Tenda WiFi account or device inventory.",
+      "invalid_auth": "Tenda WiFi rejected the account or credentials.",
       "invalid_country": "Use a two-letter country code such as IT.",
       "invalid_email": "Enter the email address of the Tenda WiFi account."
     },
     "abort": {
-      "already_configured": "This Tenda Cloud account is already configured.",
-      "reauth_successful": "The Tenda Cloud session was renewed.",
+      "already_configured": "This Tenda WiFi account is already configured.",
+      "reauth_successful": "The Tenda WiFi session was renewed.",
       "unique_id_mismatch": "The account differs from the original account.",
-      "reconfigure_successful": "The Tenda Cloud configuration was updated."
+      "reconfigure_successful": "The Tenda WiFi configuration was updated."
     }
   },
   "entity": {
@@ -151,7 +151,7 @@
       "message": "The modem or its restart connection is unavailable."
     },
     "restart_setup": {
-      "message": "Open the Tenda Cloud menu, choose Reconfigure, and enter the Tenda WiFi password."
+      "message": "Open the Tenda WiFi - Cloud menu, choose Reconfigure, and enter the Tenda WiFi password."
     },
     "restart_busy": {
       "message": "A restart request is already in progress."

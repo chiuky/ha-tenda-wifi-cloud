@@ -1,4 +1,4 @@
-# Tenda Cloud per Home Assistant
+# Tenda WiFi - Cloud per Home Assistant
 
 [Note di rilascio](CHANGELOG.md)
 
@@ -14,14 +14,14 @@ Quando il repository è pubblicato su GitHub, aggiungilo in HACS come integrazio
 
 1. Copia la cartella `custom_components/tenda_cloud` nella directory di configurazione di Home Assistant, sotto `custom_components`.
 2. Riavvia Home Assistant per caricare il componente.
-3. Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Tenda Cloud**.
+3. Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Tenda WiFi - Cloud**.
 4. Inserisci l’email, la password e il codice paese dell’account Tenda WiFi. Per un account registrato in Italia usa `IT`.
 
 Home Assistant conserva il token della sessione nelle voci di configurazione. Se il cloud revoca la sessione, Home Assistant richiede di inserire di nuovo la password.
 
 ## Riavvio del 4G03V4
 
-Per il Tenda 4G03V4, la pagina del dispositivo mostra il pulsante **Riavvia** nella sezione **Configurazione**. Per un account già configurato con la versione 0.1.0, apri il menu dell’integrazione **Tenda Cloud**, scegli **Riconfigura** e immetti la password Tenda WiFi. Home Assistant conserva il valore derivato richiesto per autenticarsi al server dei dispositivi.
+Per il Tenda 4G03V4, la pagina del dispositivo mostra il pulsante **Riavvia** nella sezione **Configurazione**. Per un account già configurato con la versione 0.1.0, apri il menu dell’integrazione **Tenda WiFi - Cloud**, scegli **Riconfigura** e immetti la password Tenda WiFi. Home Assistant conserva il valore derivato richiesto per autenticarsi al server dei dispositivi.
 
 Il pulsante invia una sola richiesta e attende la risposta del modem. In **Diagnostica**, **Esito richiesta di riavvio** distingue la ricezione confermata dall’effettivo riavvio verificato con il **Tempo di attività del modem**. Home Assistant attende 80 secondi e aggiorna i sensori automaticamente, senza ricaricare l’integrazione. Se il modem non è pronto, ritenta solo la lettura a intervalli di almeno 30 secondi, per un massimo di cinque minuti; poi riprende il polling normale. Durante il recupero, **Aggiorna diagnostica** non aggiunge richieste.
 
@@ -35,7 +35,7 @@ Il pulsante **Aggiorna diagnostica** chiede subito una lettura se sono passati a
 
 **Dispositivi Wi-Fi collegati** mostra il numero di client online; l’attributo `devices` contiene una voce per client, con i dettagli restituiti dal modem (nome, alias, IP, MAC, SSID, banda, produttore, tempo online, velocità e, se presenti, segnale e limiti). I client via cavo e quelli offline non sono inclusi. Viene effettuata una sola lettura aggiuntiva nella sessione diagnostica, non una richiesta per client. Il valore è indisponibile se il modem non risponde e vale zero solo quando non risultano client Wi-Fi online.
 
-## Dashboard Tenda Cloud
+## Dashboard Tenda WiFi - Cloud
 
 La [dashboard YAML](custom_components/tenda_cloud/dashboards/modem.yaml) mostra la connessione mobile, l’esito del riavvio e la lista dei client Wi-Fi. Il pulsante di riavvio chiede conferma e mostra il conto alla rovescia di 80 secondi. Tra le antenne compaiono le tacche, il nome dell’operatore e la generazione della rete mobile (per esempio 4G); il valore tecnico resta nell’attributo `raw_band`. Sotto al modem sono disposti IP WAN, traffico e velocità, mentre il tempo di attività compare nell’angolo inferiore dell’immagine. Le entità **Ultimo riavvio** e **Ultimo aggiornamento diagnostica** indicano rispettivamente l’orario di avvio stimato dal tempo di attività e l’ora dell’ultima lettura riuscita. Il protocollo LTE del modem fornisce il contatore `data_used`, ma non una data di azzeramento delle statistiche: **Data inizio statistiche** resta quindi non disponibile, invece di mostrare una data calcolata non verificabile. La scheda **Aggiorna diagnostica** mostra i secondi di attesa e si abilita allo scadere dei 30 secondi dall’ultimo tentativo.
 
@@ -46,7 +46,7 @@ lovelace:
   dashboards:
     tenda-cloud:
       mode: yaml
-      title: Tenda Cloud
+      title: Tenda WiFi - Cloud
       icon: mdi:router-wireless
       require_admin: true
       filename: custom_components/tenda_cloud/dashboards/modem.yaml
@@ -56,7 +56,7 @@ Il pannello è riservato agli amministratori perché mostra gli indirizzi IP e M
 
 ## Riavvio automatico ogni 4 ore
 
-È incluso il blueprint [riavvio_modem_4_ore.yaml](custom_components/tenda_cloud/blueprints/automation/tenda_cloud/riavvio_modem_4_ore.yaml). Copialo nella cartella `blueprints/automation/tenda_cloud/` della configurazione Home Assistant, quindi crea un’automazione da **Impostazioni → Automazioni e scene → Blueprint**. Seleziona il pulsante **Riavvia** e il sensore **Ultimo riavvio** dello stesso modem Tenda Cloud. Il blueprint controlla il sensore ogni minuto e invia il comando solo dopo almeno quattro ore dall’ultimo riavvio (con una protezione aggiuntiva di quattro ore dall’ultima esecuzione); non viene attivato automaticamente dall’integrazione.
+È incluso il blueprint [riavvio_modem_4_ore.yaml](custom_components/tenda_cloud/blueprints/automation/tenda_cloud/riavvio_modem_4_ore.yaml). Copialo nella cartella `blueprints/automation/tenda_cloud/` della configurazione Home Assistant, quindi crea un’automazione da **Impostazioni → Automazioni e scene → Blueprint**. Seleziona il pulsante **Riavvia** e il sensore **Ultimo riavvio** dello stesso modem Tenda WiFi. Il blueprint controlla il sensore ogni minuto e invia il comando solo dopo almeno quattro ore dall’ultimo riavvio (con una protezione aggiuntiva di quattro ore dall’ultima esecuzione); non viene attivato automaticamente dall’integrazione.
 
 Per visualizzare la foto e il pulsante con conto alla rovescia su un’altra installazione, copia [modem-4g03v4-trasparente.png](custom_components/tenda_cloud/dashboards/modem-4g03v4-trasparente.png) e [tenda-diagnostics-card.js](custom_components/tenda_cloud/dashboards/tenda-diagnostics-card.js) in `www/tenda-cloud/` nella cartella di configurazione di Home Assistant. Aggiungi `/local/tenda-cloud/tenda-diagnostics-card.js` come risorsa di tipo **Modulo JavaScript** in **Impostazioni → Plance → Risorse**. Se gestisci già le risorse via YAML, aggiungila a `lovelace.resources` con `type: module`.
 
@@ -84,4 +84,4 @@ Con un account Tenda WiFi effettivo sono state verificate le letture diagnostich
 
 L’istanza locale usa Home Assistant Core 2026.12.0 e la configurazione in `.tenda-tools/ha-local`. Il componente caricato è quello di questo progetto. [Apri Home Assistant locale](http://127.0.0.1:8123/)
 
-Completa la configurazione iniziale, poi apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Tenda Cloud**. Inserisci le credenziali Tenda WiFi nell’interfaccia per verificare l’inventario e lo stato cloud dei tuoi dispositivi.
+Completa la configurazione iniziale, poi apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Tenda WiFi - Cloud**. Inserisci le credenziali Tenda WiFi nell’interfaccia per verificare l’inventario e lo stato cloud dei tuoi dispositivi.
