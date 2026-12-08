@@ -1,5 +1,9 @@
 # Note di rilascio
 
+## 0.4.2 — 2026-12-08
+
+- Aggiunta l’icona ufficiale dell’app Tenda WiFi in `custom_components/tenda_cloud/brand/icon.png`.
+
 ## 0.4.1 — 2026-12-07
 
 - Rinominata l’integrazione in **Tenda WiFi - Cloud** senza modificare il dominio tecnico `tenda_cloud`.
