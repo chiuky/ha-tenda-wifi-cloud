@@ -1,6 +1,7 @@
 """Decode the modem's read-only Internet status replies."""
 
 from ipaddress import ip_address
+import re
 
 from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
 from google.protobuf.message import DecodeError
@@ -27,6 +28,15 @@ for name, fields in (
     ("SimStatus", ((1, "status", _T.TYPE_INT32),)),
     ("SystemStatus", ((3, "uptime", _T.TYPE_UINT32),)),
     ("SystemReply", ((1, "error", _T.TYPE_INT32), (3, "status", _T.TYPE_BYTES))),
+    ("MobileData", (
+        (1, "monthly_used", _T.TYPE_STRING),
+        (2, "monthly_limit", _T.TYPE_STRING),
+        (3, "usage_alert", _T.TYPE_STRING),
+        (4, "start_date", _T.TYPE_INT32),
+        (5, "data_limit_switch", _T.TYPE_INT32),
+        (6, "unit_limit", _T.TYPE_INT32),
+        (7, "start_date_switch", _T.TYPE_INT32),
+    )),
     ("WanReply", (
         (1, "error", _T.TYPE_INT32),
         (6, "lte", _T.TYPE_BYTES),
@@ -44,6 +54,7 @@ _LteStatus = message_factory.GetMessageClass(_POOL.FindMessageTypeByName("LteSta
 _SimStatus = message_factory.GetMessageClass(_POOL.FindMessageTypeByName("SimStatus"))
 _SystemReply = message_factory.GetMessageClass(_POOL.FindMessageTypeByName("SystemReply"))
 _SystemStatus = message_factory.GetMessageClass(_POOL.FindMessageTypeByName("SystemStatus"))
+_MobileData = message_factory.GetMessageClass(_POOL.FindMessageTypeByName("MobileData"))
 
 CONNECTION_STATES = {0: "disconnected", 1: "disconnected", 2: "connecting", 3: "connected"}
 SIM_STATES = {0: "ready", 1: "absent", 2: "blocked", 3: "pin_required", 4: "puk_required", 5: "pin_unlocked"}
@@ -125,6 +136,25 @@ def decode_uptime(body: bytes) -> int | None:
     except DecodeError:
         raise CloudError("Malformed system status from Tenda") from None
     return None
+
+
+def decode_mobile_data(body: bytes) -> dict[str, int]:
+    """Decode the Mobile Data page, including its monthly start day and usage."""
+    try:
+        data = _MobileData.FromString(body)
+    except DecodeError:
+        raise CloudError("Malformed mobile data status from Tenda") from None
+
+    result: dict[str, int] = {}
+    if data.HasField("start_date") and 1 <= data.start_date <= 31:
+        result["statistics_start"] = data.start_date
+    if data.HasField("monthly_used"):
+        match = re.fullmatch(r"\s*([0-9]+(?:[.,][0-9]+)?)\s*(B|KB|MB|GB|TB)\s*", data.monthly_used, re.I)
+        if match:
+            value = float(match[1].replace(",", "."))
+            factor = {"B": 1, "KB": 1024, "MB": 1024**2, "GB": 1024**3, "TB": 1024**4}[match[2].upper()]
+            result["data_used"] = round(value * factor)
+    return result
 
 
 def decode_system_error(body: bytes) -> int | None:

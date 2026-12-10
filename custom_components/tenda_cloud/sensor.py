@@ -125,9 +125,6 @@ class TendaDiagnosticSensor(CoordinatorEntity[TendaCoordinator], SensorEntity):
     def available(self) -> bool:
         if self.entity_description.key == _RESTART:
             return self._serial in self.coordinator.data
-        if self.entity_description.key == _STATISTICS_START:
-            # Do not restore an old value: the modem does not report this field.
-            return False
         if self.entity_description.key in {_LAST_BOOT, _LAST_DIAGNOSTICS}:
             return self.native_value is not None
         return super().available and self.native_value is not None
@@ -153,7 +150,7 @@ class TendaDiagnosticSensor(CoordinatorEntity[TendaCoordinator], SensorEntity):
         return self.entity_description.icon
 
     @property
-    def native_value(self) -> str | int | datetime | None:
+    def native_value(self) -> str | int | float | datetime | None:
         key = self.entity_description.key
         if key == _RESTART:
             result = self.coordinator.restart_results.get(self._serial)
@@ -163,8 +160,7 @@ class TendaDiagnosticSensor(CoordinatorEntity[TendaCoordinator], SensorEntity):
         if key == _LAST_DIAGNOSTICS:
             return self.coordinator.last_diagnostics.get(self._serial)
         if key == _STATISTICS_START:
-            # The LTE status reply has no statistics-reset/start field.
-            return None
+            return self._reported_value if isinstance(self._reported_value, int) else None
         if key == _ACCESS_BAND:
             internet = self._internet
             network = str(internet.get("mobile_network", "")).split(maxsplit=1)
@@ -186,7 +182,19 @@ class TendaDiagnosticSensor(CoordinatorEntity[TendaCoordinator], SensorEntity):
             hours, remainder = divmod(value, 3600)
             minutes, seconds = divmod(remainder, 60)
             return f"{hours} h {minutes:02d} min {seconds:02d} s"
+        if key == "data_used" and isinstance(value, int):
+            divisor = 1024**3 if value >= 1024**3 else 1024**2
+            return round(value / divisor, 2)
         return value if isinstance(value, (str, int)) else None
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        if self.entity_description.key == "data_used":
+            value = self._reported_value
+            if isinstance(value, int) and value >= 1024**3:
+                return UnitOfInformation.GIGABYTES
+            return UnitOfInformation.MEGABYTES
+        return super().native_unit_of_measurement
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
@@ -195,6 +203,8 @@ class TendaDiagnosticSensor(CoordinatorEntity[TendaCoordinator], SensorEntity):
             return {"devices": list(clients)}
         if key == _ACCESS_BAND and isinstance(band := self._reported_value, str):
             return {"raw_band": band}
+        if key == "data_used" and isinstance(value := self._reported_value, int):
+            return {"raw_data_used_bytes": value}
         if key == _RESTART:
             result = self.coordinator.restart_results.get(self._serial)
             if result:

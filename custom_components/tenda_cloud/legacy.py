@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from .api import AuthError, CloudError, InternetInfo, RestartTarget
 from .clients import decode_wifi_clients
-from .internet import decode_lte_info, decode_sim_status, decode_system_error, decode_uptime
+from .internet import decode_lte_info, decode_mobile_data, decode_sim_status, decode_system_error, decode_uptime
 
 _HEADER = Struct("!BBBBHHHH4s")
 _TLV = Struct("!HH")
@@ -209,6 +209,7 @@ async def async_internet_info(
             (None, 0x0607, decode_lte_info),
             ("sim_status", 0x0608, decode_sim_status),
             ("uptime", 0x0101, decode_uptime),
+            (None, 0x0109, decode_mobile_data),
             ("wifi_clients", 0x0A00, decode_wifi_clients),
         ):
             try:

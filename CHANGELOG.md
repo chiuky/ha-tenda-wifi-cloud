@@ -1,5 +1,10 @@
 # Note di rilascio
 
+## Prossima versione
+
+- Recuperato il giorno reale di inizio delle statistiche dalla sezione Mobile Data (`start_date`).
+- Il traffico mensile usa `monthly_used` e viene esposto in MB sotto 1 GB, oppure in GB oltre 1 GB; i byte grezzi restano nell’attributo `raw_data_used_bytes`.
+
 ## 0.4.2 — 2026-12-08
 
 - Aggiunta l’icona ufficiale dell’app Tenda WiFi in `custom_components/tenda_cloud/brand/icon.png`.
